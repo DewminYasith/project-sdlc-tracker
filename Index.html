@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Load Google Charts -->
+  <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Customize your brand colors right here */
+    :root { --brand-primary: #005fa8; --brand-dark: #003c71; --brand-accent: #00a650; --brand-hover: #eaf3fa; --glass-bg: rgba(255, 255, 255, 0.75); --glass-border: rgba(255, 255, 255, 0.5); }
+    body { background-color: #f4f7fb; background-image: radial-gradient(circle at 10% 20%, rgba(0, 95, 168, 0.04) 0%, transparent 40%), radial-gradient(circle at 90% 80%, rgba(0, 166, 80, 0.04) 0%, transparent 40%); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding-bottom: 70px; min-height: 100vh; }
+    .navbar-custom { background: rgba(0, 60, 113, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .card, .modal-content { background: var(--glass-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--glass-border) !important; border-radius: 16px; transition: transform 0.3s ease, box-shadow 0.3s ease; box-shadow: 0 8px 32px rgba(31, 38, 135, 0.06); }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,95,168,0.12); }
+    .nav-tabs { border-bottom: 2px solid #dee2e6; }
+    .nav-tabs .nav-link { color: #6c757d; font-weight: 600; border: none; padding: 12px 20px; transition: all 0.3s ease; }
+    .nav-tabs .nav-link:hover { color: var(--brand-primary); background-color: rgba(255,255,255,0.5); border-radius: 8px 8px 0 0; }
+    .nav-tabs .nav-link.active { color: var(--brand-primary); font-weight: 800; border-bottom: 3px solid var(--brand-accent); background-color: transparent; }
+    .table-hover tbody tr { transition: all 0.2s ease-in-out; cursor: pointer; border-bottom: 1px solid rgba(0,0,0,0.05); }
+    .table-hover tbody tr:hover td { background-color: var(--brand-hover); color: var(--brand-dark); }
+    
+    .status-badge { font-weight: 700; padding: 6px 14px; border-radius: 50rem; letter-spacing: 0.3px; font-size: 0.8rem; display: inline-block; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .status-active { background-color: #e8f4fc; color: #005fa8; border: 1px solid #b6d4fe; }
+    .status-hold { background-color: #fde8e8; color: #dc3545; border: 1px solid #f8bbc4; }
+    .badge-firefight { background-color: #dc3545; box-shadow: 0 0 8px rgba(220,53,69,0.4); }
+    
+    /* MEGA DROPDOWN HOVER-BRIDGE FIX */
+    .kpi-card { position: relative; z-index: 1; border-radius: 10px; background: white; padding: 12px 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); transition: transform 0.2s; border: 1px solid #e9ecef; border-left-width: 5px !important; }
+    .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0,0,0,0.08); z-index: 1050; }
+    
+    .kpi-title { font-size: 0.75rem; letter-spacing: 0.5px; margin-bottom: 10px; border-bottom: 1px solid #e9ecef; padding-bottom: 5px; }
+    .kpi-value-main { font-size: 1.5rem; font-weight: 800; line-height: 1; }
+    .kpi-label-sub { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.5px; opacity: 0.7; margin-top: 3px;}
+    
+    .kpi-hover-area, .kpi-click-area { position: static !important; cursor: pointer; transition: background-color 0.2s; border-radius: 6px; padding: 5px 0; padding-bottom: 30px; margin-bottom: -25px; }
+    .kpi-hover-area:hover, .kpi-click-area:hover { background-color: #f8f9fa; }
+    
+    .kpi-dropdown { display: none; position: absolute; top: 100%; left: 0; width: 280px; max-height: 250px; overflow-y: auto; background: white; border: 1px solid var(--brand-primary); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 1060; padding: 10px; text-align: left; margin-top: 0; cursor: default; }
+    .kpi-hover-area:hover .kpi-dropdown { display: block; }
+    
+    .col-md-2:nth-last-child(1) .kpi-dropdown,
+    .col-md-2:nth-last-child(2) .kpi-dropdown { left: auto; right: 0; }
+
+    .kpi-clickable { padding: 10px; border-radius: 6px; border-bottom: 1px solid #f0f0f0; transition: background-color 0.2s; cursor: pointer; }
+    .kpi-clickable:last-child { border-bottom: none; }
+    .kpi-clickable:hover { background-color: var(--brand-hover); border-color: var(--brand-primary); }
+    .kpi-item-title { font-weight: 800; display: block; font-size: 0.8rem; line-height: 1.2; }
+    .kpi-item-desc { font-size: 0.75rem; color: #6c757d; margin-top: 3px; line-height: 1.3; display: block; white-space: normal;}
+    
+    .stepper-wrapper { display: flex; justify-content: space-between; margin-bottom: 25px; padding: 20px 10px 15px 10px; background: #ffffff; border-radius: 12px; border: 1px solid #e9ecef; position: relative; box-shadow: inset 0 2px 5px rgba(0,0,0,0.02);}
+    .stepper-wrapper::before { content: ''; position: absolute; top: 38px; left: 5%; right: 5%; height: 3px; background: #e9ecef; z-index: 1; }
+    .step { text-align: center; font-size: 0.65rem; color: #adb5bd; flex: 1; position: relative; z-index: 2; padding: 0 2px; }
+    .step .icon-box { width: 36px; height: 36px; margin: 0 auto 8px auto; background: #fff; border: 3px solid #e9ecef; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; }
+    .step i { font-size: 1rem; color: #adb5bd; transition: color 0.3s; }
+    .step.active { color: var(--brand-dark); font-weight: 800; }
+    .step.active .icon-box { border-color: var(--brand-accent); background: #fff; box-shadow: 0 0 0 5px rgba(0, 166, 80, 0.15); transform: scale(1.15); }
+    .step.active i { color: var(--brand-accent); }
+    .step.completed { color: var(--brand-primary); font-weight: 600; }
+    .step.completed .icon-box { border-color: var(--brand-primary); background: var(--brand-primary); }
+    .step.completed i { color: #fff; }
+
+    .remark-log { border-left: 4px solid var(--brand-primary); border-radius: 8px; margin-bottom: 10px; background-color: #ffffff; padding: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.04); transition: transform 0.2s; }
+    .remark-log:hover { transform: translateX(3px); border-left-color: var(--brand-accent); }
+    
+    .dev-footer { background-color: #ffffff; padding: 15px 0; text-align: center; color: #6c757d; font-size: 0.85rem; border-top: 1px solid #dee2e6; z-index: 1030; }
+
+    #timelineChart { width: 100%; border-radius: 8px; border: 1px solid #e9ecef; box-shadow: inset 0 2px 5px rgba(0,0,0,0.02); overflow: visible !important; }
+    #timelineChart div { overflow: visible !important; }
+    div.google-visualization-tooltip { border-radius: 8px !important; box-shadow: 0 6px 20px rgba(0,0,0,0.2) !important; border: 1px solid #dee2e6 !important; pointer-events: auto !important; z-index: 9999 !important; background-color: #ffffff !important; transform: translate(25px, 20px) !important; }
+    
+    .tooltip-scroll::-webkit-scrollbar { width: 6px; }
+    .tooltip-scroll::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+    .tooltip-scroll::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+    .tooltip-scroll::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+    .roadmap-viewport { width: 100%; overflow-x: auto; padding: 80px 0; position: relative; scroll-behavior: smooth; -ms-overflow-style: none; scrollbar-width: none; border-radius: 8px; background: #f8f9fa; border: 1px solid #e9ecef; box-shadow: inset 0 2px 5px rgba(0,0,0,0.02);}
+    .roadmap-viewport::-webkit-scrollbar { display: none; }
+    .roadmap-track { display: flex; align-items: center; position: relative; min-width: max-content; padding: 0 60px; height: 220px;}
+    .roadmap-line { position: absolute; top: 50%; left: 0; right: 0; height: 8px; background: #dee2e6; z-index: 1; transform: translateY(-50%); border-radius: 4px; }
+    .rm-month-divider { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin: 0 20px; }
+    .rm-month-divider span { background: var(--brand-dark); color: #fff; font-size: 0.75rem; font-weight: 800; padding: 4px 16px; border-radius: 50rem; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.15); letter-spacing: 0.5px; text-transform: uppercase;}
+    .rm-today-marker { position: relative; z-index: 5; width: 60px; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+    .rm-today-pill { background: #dc3545; color: white; font-weight: bold; font-size: 0.7rem; padding: 4px 12px; border-radius: 50rem; box-shadow: 0 0 10px rgba(220,53,69,0.5); position: absolute; top: -105px; white-space: nowrap;}
+    .rm-today-line { width: 2px; height: 210px; background: #dc3545; position: absolute; top: -90px; z-index: 0; border-left: 2px dashed #dc3545; }
+    .rm-node-wrapper { position: relative; z-index: 2; width: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; height: 100%; }
+    .rm-node { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid var(--brand-primary); box-shadow: 0 0 0 3px rgba(255,255,255,0.8); z-index: 3; transition: transform 0.2s; position: absolute; top: 50%; transform: translateY(-50%);}
+    .rm-node-wrapper:hover .rm-node { transform: translateY(-50%) scale(1.3); }
+    .rm-axis-date { position: absolute; font-size: 0.7rem; font-weight: 800; color: var(--brand-primary); background: #fff; padding: 2px 8px; border-radius: 10px; z-index: 10; border: 1px solid #b6d4fe; white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,0.05); left: 50%; transform: translateX(-50%); }
+    .rm-top .rm-axis-date { top: calc(50% + 15px); } 
+    .rm-bottom .rm-axis-date { bottom: calc(50% + 15px); } 
+    .rm-card { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 12px; width: 240px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); position: absolute; left: 50%; transform: translateX(-50%); transition: all 0.2s; white-space: normal; z-index: 5;}
+    .rm-card:hover { box-shadow: 0 8px 15px rgba(0,0,0,0.15); z-index: 10;}
+    .rm-top .rm-card { bottom: calc(50% + 35px); border-bottom: 4px solid var(--brand-primary); }
+    .rm-bottom .rm-card { top: calc(50% + 35px); border-top: 4px solid var(--brand-primary); }
+    .rm-top .rm-card:hover { transform: translateX(-50%) translateY(-5px); }
+    .rm-bottom .rm-card:hover { transform: translateX(-50%) translateY(5px); }
+    .rm-title { font-size: 0.95rem; font-weight: 800; color: var(--brand-dark); margin-bottom: 4px; line-height: 1.2; }
+    .rm-desc { font-size: 0.8rem; color: #495057; line-height: 1.3; }
+    .rm-past .rm-node { border-color: #adb5bd; background: #e9ecef;}
+    .rm-past .rm-card { opacity: 0.85; border-color: #e9ecef; }
+    .rm-future .rm-node { border-color: var(--brand-accent); }
+    .rm-delayed .rm-node { border-color: #dc3545; }
+    .rm-ff-rep .rm-node { border-color: #dc3545; background: #fde8e8; }
+    .rm-ff-res .rm-node { border-color: var(--brand-accent); background: #e8f5e9; }
+    .rm-ff-rep .rm-card { border-color: #dc3545; }
+    .rm-ff-res .rm-card { border-color: var(--brand-accent); }
+    .rm-stem { position: absolute; width: 3px; background: #dee2e6; left: 50%; transform: translateX(-50%); z-index: 1;}
+    .rm-top .rm-stem { bottom: 50%; height: 35px; }
+    .rm-bottom .rm-stem { top: 50%; height: 35px; }
+    .nav-tabs.update-tabs .nav-link.changed { color: var(--brand-accent); font-weight: 800; border-bottom: 3px solid var(--brand-accent); background-color: rgba(0, 166, 80, 0.05); }
+    .date-badge { font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 4px; margin-left: 5px; }
+    .date-tomorrow { background-color: #ffc107; color: #000; box-shadow: 0 2px 4px rgba(255,193,7,0.3); }
+    .date-thisweek { background-color: #17a2b8; color: #fff; box-shadow: 0 2px 4px rgba(23,162,184,0.3); }
+    .date-thismonth { background-color: #0d6efd; color: #fff; box-shadow: 0 2px 4px rgba(13,110,253,0.3); }
+    .cursor-pointer { cursor: pointer; user-select: none; }
+    .sort-icon { font-size: 0.8rem; color: #adb5bd; margin-left: 5px; }
+    .sort-icon.active-asc { color: var(--brand-primary); }
+    .sort-icon.active-desc { color: var(--brand-accent); }
+    .glass-input { background: rgba(255,255,255,0.7); backdrop-filter: blur(10px); border: 1px solid rgba(0,0,0,0.1); border-radius: 20px; padding: 8px 20px; transition: all 0.3s ease; }
+    .glass-input:focus { background: rgba(255,255,255,0.9); box-shadow: 0 0 10px rgba(0, 108, 175, 0.2); outline: none; }
+    .skeleton-box { background-color: rgba(0,0,0,0.05); border-radius: 4px; height: 20px; animation: pulse 1.5s infinite ease-in-out; }
+    @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+    .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+    .glass-toast { background: rgba(255,255,255,0.9); backdrop-filter: blur(10px); border-left: 5px solid var(--brand-accent); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-dark navbar-custom mb-4 py-3 sticky-top">
+    <div class="container-fluid px-4 d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        <span class="navbar-brand mb-0 h4 fw-bold"><i class="fa-solid fa-layer-group me-2"></i> <?= PORTAL_TITLE ?></span>
+        <span class="text-white ms-3 fw-medium" style="opacity: 0.9;"><i class="fa-regular fa-hand-wave"></i> Hello! <?= (Session.getActiveUser().getEmail() || 'Team Member').split('@')[0].replace(/\./g, ' ').replace(/_/g, ' ') ?></span>
+      </div>
+      <div>
+        <button class="btn btn-sm btn-light border-0 shadow-sm rounded-pill px-3 me-2 fw-bold" onclick="switchTab('dashboard');"><i class="fa-solid fa-house text-primary me-1"></i> Home</button>
+        <button class="btn btn-sm btn-outline-light rounded-pill px-3 fw-bold" onclick="softRefresh(this)"><i class="fa-solid fa-rotate me-1"></i> Refresh</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid px-4">
+      
+    <div class="row mb-4">
+      <div class="col-md-2 col-6 mb-3">
+        <div class="kpi-card border-dark" style="border-left-color: #003c71 !important;">
+          <div class="kpi-title text-muted fw-bold text-uppercase"><i class="fa-solid fa-folder-tree text-dark me-1"></i> Total Portfolio</div>
+          <div class="row text-center pt-1">
+            <div class="col-6 border-end kpi-hover-area">
+              <div class="kpi-value-main text-dark" id="kpiTotalProj"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-dark">PROJ</div>
+              <div class="kpi-dropdown tooltip-scroll" id="dropTotalProj"></div>
+            </div>
+            <div class="col-6 kpi-hover-area">
+              <div class="kpi-value-main text-secondary" id="kpiTotalCR"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-secondary">CR/BR</div>
+              <div class="kpi-dropdown tooltip-scroll" id="dropTotalCR"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2 col-6 mb-3">
+        <div class="kpi-card border-primary" style="border-left-color: #005fa8 !important;">
+          <div class="kpi-title text-muted fw-bold text-uppercase"><i class="fa-solid fa-spinner text-primary me-1"></i> Ongoing</div>
+          <div class="row text-center pt-1">
+            <div class="col-6 border-end kpi-hover-area">
+              <div class="kpi-value-main text-primary" id="kpiOngoingProj"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-primary">PROJ</div>
+              <div class="kpi-dropdown tooltip-scroll" id="dropOngoingProj"></div>
+            </div>
+            <div class="col-6 kpi-hover-area">
+              <div class="kpi-value-main text-primary" id="kpiOngoingCR"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-primary">CR/BR</div>
+              <div class="kpi-dropdown tooltip-scroll" id="dropOngoingCR"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2 col-6 mb-3">
+        <div class="kpi-card border-danger" style="border-left-color: #dc3545 !important;">
+          <div class="kpi-title text-muted fw-bold text-uppercase"><i class="fa-solid fa-pause-circle text-danger me-1"></i> On Hold</div>
+          <div class="row text-center pt-1">
+            <div class="col-6 border-end kpi-hover-area">
+              <div class="kpi-value-main text-danger" id="kpiHoldProj"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-danger">PROJ</div>
+              <div class="kpi-dropdown tooltip-scroll" id="dropHoldProj"></div>
+            </div>
+            <div class="col-6 kpi-hover-area">
+              <div class="kpi-value-main text-danger" id="kpiHoldCR"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-danger">CR/BR</div>
+              <div class="kpi-dropdown tooltip-scroll" id="dropHoldCR"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2 col-6 mb-3">
+        <div class="kpi-card border-info" style="border-left-color: #0dcaf0 !important;">
+          <div class="kpi-title text-muted fw-bold text-uppercase"><i class="fa-solid fa-user-check text-info me-1"></i> In UAT</div>
+          <div class="row text-center pt-1">
+            <div class="col-6 border-end kpi-hover-area">
+              <div class="kpi-value-main text-info" id="kpiUatProj"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-info">PROJ</div>
+              <div class="kpi-dropdown tooltip-scroll" id="dropUatProj"></div>
+            </div>
+            <div class="col-6 kpi-hover-area">
+              <div class="kpi-value-main text-info" id="kpiUatCR"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-info">CR/BR</div>
+              <div class="kpi-dropdown tooltip-scroll" id="dropUatCR"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2 col-6 mb-3">
+        <div class="kpi-card border-success" style="border-left-color: #00a650 !important;">
+          <div class="kpi-title text-muted fw-bold text-uppercase"><i class="fa-solid fa-rocket text-success me-1"></i> Live</div>
+          <div class="row text-center pt-1">
+            <div class="col-6 border-end kpi-hover-area">
+              <div class="kpi-value-main text-success" id="kpiLiveProj"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-success">PROJ</div>
+              <div class="kpi-dropdown tooltip-scroll" id="dropLiveProj"></div>
+            </div>
+            <div class="col-6 kpi-hover-area">
+              <div class="kpi-value-main text-success" id="kpiLiveCR"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-success">CR/BR</div>
+              <div class="kpi-dropdown tooltip-scroll" id="dropLiveCR"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2 col-6 mb-3">
+        <div class="kpi-card border-warning" style="border-left-color: #ffc107 !important;">
+          <div class="kpi-title text-muted fw-bold text-uppercase"><i class="fa-solid fa-fire text-warning me-1"></i> Firefights</div>
+          <div class="row text-center pt-1">
+            <div class="col-6 border-end kpi-click-area" onclick="switchTab('firefights')">
+              <div class="kpi-value-main text-danger" id="kpiActiveFF"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-danger">ACTIVE</div>
+            </div>
+            <div class="col-6 kpi-click-area" onclick="switchTab('history')">
+              <div class="kpi-value-main text-success" id="kpiResolvedFF"><i class="fa-solid fa-circle-notch fa-spin fa-xs"></i></div><div class="kpi-label-sub text-success">SOLVED</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN NAVIGATION TABS -->
+    <div class="d-flex justify-content-between mb-4 align-items-end border-bottom pb-2">
+      <ul class="nav nav-tabs border-0" id="myTab" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#dashboard" type="button"><i class="fa-solid fa-layer-group me-1"></i> Ongoing</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#firefights" type="button"><i class="fa-solid fa-fire me-1"></i> Firefights <span class="badge badge-firefight ms-1">Active</span></button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#history" type="button"><i class="fa-solid fa-box-archive me-1"></i> History & Archive</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#analytics" type="button"><i class="fa-solid fa-chart-pie me-1"></i> Analytics</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#roadmap" type="button"><i class="fa-solid fa-map-location-dot me-1"></i> Timeline</button></li>
+      </ul>
+      <div>
+        <button class="btn btn-outline-primary shadow-sm me-2 fw-bold" data-bs-toggle="modal" data-bs-target="#newProjectModal"><i class="fa-solid fa-folder-plus me-1"></i> Add Project/CR</button>
+        <button class="btn btn-danger shadow-sm fw-bold" data-bs-toggle="modal" data-bs-target="#firefightModal"><i class="fa-solid fa-plus-circle me-1"></i> Log Firefight</button>
+      </div>
+    </div>
+
+    <div class="tab-content" id="myTabContent">
+      <div class="tab-pane fade show active" id="dashboard">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="m-0 text-dark fw-bold"><i class="fa-solid fa-list-check text-primary me-2"></i>Ongoing Projects</h5>
+        </div>
+        <div class="card">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light text-secondary">
+                  <tr>
+                    <th class="ps-4 cursor-pointer" onclick="sortDashboard('majorCategory')">Major Category <i class="fa-solid fa-sort sort-icon" id="sort-icon-majorCategory"></i></th>
+                    <th class="cursor-pointer" onclick="sortDashboard('currentStatus')">Current Status <i class="fa-solid fa-sort sort-icon" id="sort-icon-currentStatus"></i></th>
+                    <th class="cursor-pointer" onclick="sortDashboard('nextStageDate')">Target Completion Date <i class="fa-solid fa-sort sort-icon" id="sort-icon-nextStageDate"></i></th>
+                    <th class="cursor-pointer" onclick="sortDashboard('nextStage')">Next Stage <i class="fa-solid fa-sort sort-icon" id="sort-icon-nextStage"></i></th>
+                    <th class="cursor-pointer" onclick="sortDashboard('plannedLiveDate')">Planned Live Date <i class="fa-solid fa-sort sort-icon" id="sort-icon-plannedLiveDate"></i></th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardTableBody">
+                  <tr><td colspan="5" class="py-4 px-4">
+                     <div class="skeleton-box mb-3 w-75"></div>
+                     <div class="skeleton-box mb-3 w-100"></div>
+                     <div class="skeleton-box mb-3 w-50"></div>
+                     <div class="skeleton-box w-100"></div>
+                  </td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="analytics">
+        <div class="row">
+           <div class="col-md-6 mb-3">
+              <div class="card h-100 p-3">
+                 <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-chart-donut text-primary me-2"></i>Project Status Distribution</h6>
+                 <div id="analyticsPieChart" style="height: 300px;"></div>
+              </div>
+           </div>
+           <div class="col-md-6 mb-3">
+              <div class="card h-100 p-3">
+                 <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-users text-primary me-2"></i>Resource Workload (Active CRs)</h6>
+                 <div id="analyticsBarChart" style="height: 300px;"></div>
+              </div>
+           </div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="roadmap">
+        <div class="card shadow-sm border-0">
+           <div class="card-body bg-white p-4">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                 <div>
+                     <h5 class="text-primary fw-bold mb-1"><i class="fa-solid fa-map-location-dot me-2"></i>Global Portfolio Timeline</h5>
+                     <p class="text-muted small mb-0"><i class="fa-solid fa-circle-info"></i> Chronological feed of all past stage achievements, firefights, and projected deadlines.</p>
+                 </div>
+                 <div>
+                    <button class="btn btn-sm btn-outline-primary rounded-circle shadow-sm me-1" onclick="scrollRoadmap(-400)"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button class="btn btn-sm btn-outline-primary rounded-circle shadow-sm me-3" onclick="scrollRoadmap(400)"><i class="fa-solid fa-chevron-right"></i></button>
+                    <button class="btn btn-sm btn-primary rounded-pill shadow-sm fw-bold" onclick="scrollToTodayRoadmap()"><i class="fa-solid fa-crosshairs me-1"></i> Go to Today</button>
+                 </div>
+              </div>
+              
+              <div class="d-flex justify-content-between px-3 mt-3">
+                 <span class="badge bg-secondary opacity-75 rounded-pill px-3"><i class="fa-solid fa-clock-rotate-left me-1"></i> Past Achievements</span>
+                 <span class="badge bg-primary opacity-75 rounded-pill px-3">Targets / Future <i class="fa-solid fa-arrow-right-long ms-1"></i></span>
+              </div>
+              <div class="roadmap-viewport mt-2" id="roadmapViewport">
+                 <div class="roadmap-track" id="roadmapTrack">
+                    <div class="roadmap-line"></div>
+                    <div class="text-center w-100 py-5 text-muted" style="z-index: 10;"><div class="spinner-border text-primary mb-2"></div><br>Calculating Global Timeline...</div>
+                 </div>
+              </div>
+           </div>
+        </div>
+      </div>
+      
+      <div class="tab-pane fade" id="firefights">
+         <div class="card border-top border-danger border-3">
+           <div class="card-body p-0">
+             <div class="table-responsive">
+               <table class="table table-hover mb-0 align-middle">
+                 <thead class="table-light text-secondary">
+                   <tr><th class="ps-4">FF No.</th><th>Category</th><th>Issue Name</th><th>Description</th><th>Reported Date</th></tr>
+                 </thead>
+                 <tbody id="firefightTableBody">
+                   <tr><td colspan="5" class="text-center py-5">Loading Active Issues...</td></tr>
+                 </tbody>
+               </table>
+             </div>
+           </div>
+         </div>
+      </div>
+
+      <div class="tab-pane fade" id="history">
+        <div class="row">
+          <div class="col-md-6 mb-4">
+            <h5 class="text-success mb-3 fw-bold"><i class="fa-solid fa-rocket me-2"></i>Live Projects (CRs/BRs)</h5>
+            <div class="card border-top border-success border-3">
+              <div class="card-body p-0">
+                <table class="table table-hover mb-0 text-sm align-middle">
+                  <thead class="table-light text-secondary"><tr><th class="ps-4">Category Name</th><th>Related CR/BR</th><th>Live Date</th></tr></thead>
+                  <tbody id="historyProjectsBody"><tr><td colspan="3" class="text-center">Loading...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6 mb-4">
+            <h5 class="text-secondary mb-3 fw-bold"><i class="fa-solid fa-fire-extinguisher me-2"></i>Resolved Firefights</h5>
+            <div class="card border-top border-secondary border-3">
+              <div class="card-body p-0">
+                <table class="table table-hover mb-0 text-sm align-middle">
+                  <thead class="table-light text-secondary"><tr><th class="ps-4">FF No.</th><th>Category & Name</th><th>Resolved Date</th></tr></thead>
+                  <tbody id="historyFFBody"><tr><td colspan="3" class="text-center">Loading...</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="projectDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header text-white" style="background-color: var(--brand-dark);">
+          <h5 class="modal-title fw-bold" id="detailModalTitle">Project Details</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" style="background-color: #f8f9fa;">
+          
+          <div id="onHoldBanner" style="display:none;" class="alert alert-danger py-2 mb-3 shadow-sm border-danger border-2"><i class="fa-solid fa-pause-circle"></i> <strong>ALERT:</strong> This project is currently on Hold. Timelines are paused.</div>
+
+          <ul class="nav nav-pills mb-3" id="innerModalTabs" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link active fw-bold" id="tab-overview" data-bs-toggle="pill" data-bs-target="#view-overview" type="button"><i class="fa-solid fa-list-check me-1"></i> Detailed Overview</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link fw-bold text-success" id="tab-timeline" data-bs-toggle="pill" data-bs-target="#view-timeline" type="button"><i class="fa-solid fa-chart-gantt me-1"></i> Lifecycle Timeline</button></li>
+          </ul>
+
+          <div class="tab-content" id="innerModalTabContent">
+            <div class="tab-pane fade show active" id="view-overview" role="tabpanel">
+                <div class="stepper-wrapper shadow-sm" id="visualStepper"></div>
+                <div class="card mb-4 shadow-sm border-0">
+                  <div class="card-header bg-white text-primary fw-bold border-bottom-0 pt-3 pb-0"><i class="fa-solid fa-link me-1"></i> Associated CRs / BRs</div>
+                  <div class="card-body p-3">
+                    <table class="table table-sm table-bordered mb-0 align-middle"><thead class="table-light text-secondary"><tr><th width="15%">CR/BR No.</th><th>Description</th><th width="15%">Current Phase</th></tr></thead><tbody id="detailCRBody"></tbody></table>
+                    <div id="resourceSummary" class="mt-3 bg-light rounded border p-2"></div>
+                  </div>
+                </div>
+                <div class="card shadow-sm border-0">
+                  <div class="card-header bg-white text-success fw-bold border-bottom-0 pt-3 pb-0"><i class="fa-solid fa-clock-rotate-left me-1"></i> History & Remarks Log</div>
+                  <div class="card-body bg-light p-3" id="detailHistoryBody"></div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="view-timeline" role="tabpanel">
+                <div class="card shadow-sm border-0">
+                  <div class="card-body bg-white p-3">
+                    <div id="timelineMetrics" class="row text-center mb-4"></div>
+                    <div class="alert alert-primary py-2 px-3 small border-primary shadow-sm"><i class="fa-solid fa-hand-pointer"></i> <b>Hover over any colored block</b> in the timeline below to scroll through the full list of remarks.</div>
+                    <div id="timelineChart"></div>
+                    <div id="stageBreakdown" class="mt-4 pt-3 border-top"></div>
+                  </div>
+                </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-footer bg-white border-top-0">
+            <button class="btn btn-primary shadow-sm px-4 rounded-pill fw-bold" id="btnUpdateProject"><i class="fa-solid fa-pen"></i> Update Phase / Log Remark</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="progressModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content border-primary shadow-lg">
+        <div class="modal-header text-white" style="background-color: var(--brand-primary); border-top-left-radius: 16px; border-top-right-radius: 16px;">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i>Update Progress & Log Remark</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-0">
+          <ul class="nav nav-tabs update-tabs border-0 bg-light px-3 pt-2" id="updateTabs" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link active fw-bold" id="tab-status" data-bs-toggle="tab" data-bs-target="#view-upd-status" type="button"><i class="fa-solid fa-rotate"></i> Status Change</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link fw-bold" id="tab-resources" data-bs-toggle="tab" data-bs-target="#view-upd-resources" type="button"><i class="fa-solid fa-users"></i> Resources</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link fw-bold" id="tab-remarks" data-bs-toggle="tab" data-bs-target="#view-upd-remarks" type="button"><i class="fa-solid fa-comment-dots"></i> Remarks</button></li>
+          </ul>
+          
+          <form id="progressForm" class="p-3">
+            <input type="hidden" id="updateProjectId">
+            <div class="tab-content">
+              <div class="tab-pane fade show active" id="view-upd-status" role="tabpanel">
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <label class="fw-bold text-primary small">Select Current Stage</label>
+                    <select class="form-select border-primary fw-bold text-dark" id="newPhase" onchange="calculateNextStage(); markTabChanged('tab-status');">
+                      <option value="Not Started Yet">0. Not Started Yet</option>
+                      <option value="Requirement Gathering">1. Requirement Gathering</option>
+                      <option value="Financial Approval">2. Financial Approval</option>
+                      <option value="BA Process">3. BA Process</option>
+                      <option value="Development">4. Development</option>
+                      <option value="Unit Testing">5. Unit Testing</option>
+                      <option value="QA Testing">6. QA Testing</option>
+                      <option value="UAT Testing">7. UAT Testing</option>
+                      <option value="IS Audit Review">8. IS Audit Review</option>
+                      <option value="Live" class="text-success">9. Live (Archive)</option>
+                      <option value="On Hold" class="text-danger">⏸️ On Hold</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6 mb-3"><label class="fw-bold text-secondary small">Automated Next Stage</label><input type="text" class="form-control bg-light text-muted" id="nextStep" readonly></div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3"><label class="fw-bold text-dark small">Target Stage Completion Date</label><input type="date" class="form-control" id="targetDate" onchange="markTabChanged('tab-status');"></div>
+                    <div class="col-md-6 mb-3"><label class="fw-bold text-success small"><i class="fa-solid fa-flag-checkered"></i> Planned Go-Live Date</label><input type="date" class="form-control border-success" id="updatePlannedLiveDate" onchange="markTabChanged('tab-status');"></div>
+                </div>
+              </div>
+
+              <div class="tab-pane fade" id="view-upd-resources" role="tabpanel">
+                <p class="small text-muted mb-2 fst-italic"><i class="fa-solid fa-circle-info"></i> Enter names below to update assignments. <strong>To assign multiple people, separate their names with commas (e.g. Dewmin, John).</strong> Leave blank to keep existing database values intact.</p>
+                <div class="row">
+                    <div class="col-md-6 mb-3"><label class="small fw-bold text-dark"><i class="fa-solid fa-user-tie text-primary"></i> Project Manager (PM)</label><input type="text" class="form-control form-control-sm" id="updatePm" placeholder="e.g. Dewmin, Sam" oninput="markTabChanged('tab-resources');"></div>
+                    <div class="col-md-6 mb-3"><label class="small fw-bold text-dark"><i class="fa-solid fa-code text-primary"></i> Developer</label><input type="text" class="form-control form-control-sm" id="updateDev" placeholder="e.g. John, Jane" oninput="markTabChanged('tab-resources');"></div>
+                    <div class="col-md-6 mb-3"><label class="small fw-bold text-dark"><i class="fa-solid fa-briefcase text-primary"></i> BA Name</label><input type="text" class="form-control form-control-sm" id="updateBa" placeholder="e.g. Alex, Sarah" oninput="markTabChanged('tab-resources');"></div>
+                    <div class="col-md-6 mb-3"><label class="small fw-bold text-dark"><i class="fa-solid fa-vial text-primary"></i> QA Resource</label><input type="text" class="form-control form-control-sm" id="updateQa" placeholder="e.g. Chris" oninput="markTabChanged('tab-resources');"></div>
+                </div>
+              </div>
+
+              <div class="tab-pane fade" id="view-upd-remarks" role="tabpanel">
+                <div class="mb-3">
+                  <label class="fw-bold text-dark small mb-1">Select CRs to apply this update to</label>
+                  <div id="crChecklist" class="border rounded p-2 bg-light shadow-inner" style="max-height: 120px; overflow-y: auto;">
+                    <!-- Checkboxes injected by JS -->
+                  </div>
+                  <input type="hidden" id="crList">
+                </div>
+                <div class="mb-3"><label class="fw-bold text-dark small">Remarks / Update Details</label><textarea class="form-control" id="progressRemark" rows="3" placeholder="Enter details regarding this update..." oninput="markTabChanged('tab-remarks');"></textarea></div>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer bg-light border-top-0 d-flex justify-content-between" style="border-bottom-left-radius: 16px; border-bottom-right-radius: 16px;">
+          <span class="text-muted small fst-italic">Changes in multiple tabs save at once.</span>
+          <button type="button" class="btn btn-success px-4 rounded-pill shadow-sm fw-bold" id="saveProgressBtn" onclick="submitProgress()"><i class="fa-solid fa-save me-1"></i> Save Updates</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="newProjectModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content border-primary shadow-lg">
+        <div class="modal-header bg-primary text-white"><h5 class="modal-title fw-bold"><i class="fa-solid fa-folder-plus me-2"></i>Add New Project/CR</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="alert alert-info py-2 small"><i class="fa-solid fa-circle-info"></i> If you type an existing Major Category name, the system will automatically link this CR to it.</div>
+          <div class="mb-3"><label class="fw-bold text-primary small">Major Category Name</label><input type="text" class="form-control border-primary fw-bold" id="newCatName" placeholder="e.g. Customer Portal Revamp"></div>
+          <div class="mb-3"><label class="fw-bold text-dark small">CR/BR Number</label><input type="text" class="form-control" id="newCrNo" placeholder="e.g. CR-6100"></div>
+          <div class="row bg-light p-2 mb-3 rounded border">
+              <div class="col-12 mb-1"><small class="text-primary fst-italic"><i class="fa-solid fa-circle-info me-1"></i> To assign multiple people, simply separate their names with commas.</small></div>
+              <div class="col-md-3 mb-2"><label class="fw-bold text-muted small" style="font-size:0.75rem;"><i class="fa-solid fa-user-tie"></i> PM</label><input type="text" class="form-control form-control-sm" id="newPm" placeholder="e.g. Dewmin, Sam"></div>
+              <div class="col-md-3 mb-2"><label class="fw-bold text-muted small" style="font-size:0.75rem;"><i class="fa-solid fa-code"></i> Dev</label><input type="text" class="form-control form-control-sm" id="newDev" placeholder="e.g. John, Jane"></div>
+              <div class="col-md-3 mb-2"><label class="fw-bold text-muted small" style="font-size:0.75rem;"><i class="fa-solid fa-briefcase"></i> BA</label><input type="text" class="form-control form-control-sm" id="newBa" placeholder="e.g. Alex, Sarah"></div>
+              <div class="col-md-3 mb-2"><label class="fw-bold text-muted small" style="font-size:0.75rem;"><i class="fa-solid fa-vial"></i> QA</label><input type="text" class="form-control form-control-sm" id="newQa" placeholder="e.g. Chris"></div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-2"><label class="fw-bold text-dark small">Target Req. Date</label><input type="date" class="form-control" id="newTargetDate"></div>
+            <div class="col-md-6 mb-2"><label class="fw-bold text-success small">Planned Go-Live Date</label><input type="date" class="form-control border-success" id="newPlannedLiveDate"></div>
+          </div>
+          <div class="mb-2"><label class="fw-bold text-dark small">Description</label><textarea class="form-control" id="newDesc" rows="2"></textarea></div>
+        </div>
+        <div class="modal-footer bg-light border-top-0"><button class="btn btn-primary rounded-pill px-4 fw-bold" id="saveNewProjectBtn" onclick="submitNewProject()"><i class="fa-solid fa-plus me-1"></i> Add Asset</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="ffDetailsModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content border-danger shadow-lg">
+        <div class="modal-header bg-danger text-white"><h5 class="modal-title fw-bold"><i class="fa-solid fa-fire me-2"></i>Active Firefight Details</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <h5 id="viewFfName" class="text-dark fw-bold"></h5>
+          <p class="text-muted small mb-3" id="viewFfDesc"></p>
+          <hr>
+          <div id="ffResolutionBlock">
+            <p class="mb-2 fw-bold text-success">Target Live Date (Resolution Date)</p>
+            <input type="date" class="form-control mb-3 border-success" id="resolveDate">
+            <input type="hidden" id="resolveFFNo">
+            
+            <p class="mb-2 fw-bold text-primary mt-3">Add Comment / Update</p>
+            <textarea class="form-control mb-2" id="ffRemark" rows="2" placeholder="Describe the current status or fix..."></textarea>
+            <button class="btn btn-sm btn-outline-primary fw-bold rounded-pill px-3" id="ffAddCommentBtn" onclick="submitFFRemark()"><i class="fa-solid fa-comment-dots"></i> Add Comment</button>
+          </div>
+        </div>
+        <div class="modal-footer bg-light border-top-0" id="ffFooter"><button class="btn btn-success rounded-pill px-4 fw-bold" id="resolveFfBtn" onclick="submitResolveFF()"><i class="fa-solid fa-check me-1"></i> Mark as Resolved</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="firefightModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content border-danger shadow-lg">
+        <div class="modal-header bg-danger text-white"><h5 class="modal-title fw-bold"><i class="fa-solid fa-fire me-2"></i>Log Firefight</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="mb-2"><label class="fw-bold text-dark small">Firefight No.</label><input type="text" class="form-control" id="ffNo" placeholder="e.g. FF-105"></div>
+          <div class="mb-2"><label class="fw-bold text-dark small">Category</label><input type="text" class="form-control" id="ffCat"></div>
+          <div class="mb-2"><label class="fw-bold text-dark small">Issue Name</label><input type="text" class="form-control" id="ffName"></div>
+          <div class="mb-2"><label class="fw-bold text-dark small">Description</label><textarea class="form-control" id="ffDesc" rows="2"></textarea></div>
+          <div class="mb-2"><label class="fw-bold text-dark small">Reported Date</label><input type="date" class="form-control" id="ffDate"></div>
+        </div>
+        <div class="modal-footer bg-light border-top-0"><button class="btn btn-danger rounded-pill px-4 fw-bold" id="saveFfBtn" onclick="submitFirefight()"><i class="fa-solid fa-triangle-exclamation me-1"></i> Log Issue</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dev-footer fixed-bottom shadow-lg"><i class="fa-solid fa-code text-primary me-1"></i> <strong><?= COMPANY_NAME ?></strong> | <?= DEPARTMENT_NAME ?> | Solution by <strong class="text-dark">Dewmin Tikirirathna</strong></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    google.charts.load('current', {'packages':['timeline', 'corechart']});
+
+    const lifecycleStages = ['Not Started Yet', 'Requirement Gathering', 'Financial Approval', 'BA Process', 'Development', 'Unit Testing', 'QA Testing', 'UAT Testing', 'IS Audit Review', 'Live'];
+    const icons = ['fa-hourglass-start', 'fa-file-signature', 'fa-file-invoice-dollar', 'fa-file-contract', 'fa-code', 'fa-vial', 'fa-bug', 'fa-user-check', 'fa-shield-halved', 'fa-rocket'];
+    const stageColors = { 'Not Started Yet': '#adb5bd', 'Requirement Gathering': '#6c757d', 'Financial Approval': '#ffc107', 'BA Process': '#17a2b8', 'Development': '#0d6efd', 'Unit Testing': '#6f42c1', 'QA Testing': '#e83e8c', 'UAT Testing': '#fd7e14', 'IS Audit Review': '#20c997', 'Live': '#00a650', 'On Hold': '#dc3545' };
+
+    function markTabChanged(tabId) { document.getElementById(tabId).classList.add('changed'); }
+    function resetUpdateTabs() { document.querySelectorAll('.update-tabs .nav-link').forEach(el => el.classList.remove('changed')); }
+    
+    function softRefresh(btn) {
+       if(btn) {
+           let oldHtml = btn.innerHTML; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Refreshing'; btn.disabled = true;
+           google.script.run.withSuccessHandler(renderKPIs).getDashboardMetrics();
+           google.script.run.withSuccessHandler(renderDashboard).getExecutiveDashboard();
+           google.script.run.withSuccessHandler(renderFirefights).getFirefightsData();
+           google.script.run.withSuccessHandler(renderHistory).getHistoryData();
+           google.script.run.withSuccessHandler(events => { renderRoadmap(events); btn.innerHTML = oldHtml; btn.disabled = false; }).getGlobalRoadmapData();
+       } else { loadAllData(); }
+    }
+
+    let globalProjects = {};
+    let globalFirefights = {};
+    let currentTimelineData = null; 
+    let currentDashboardData = [];
+    let currentSortCol = null;
+    let currentSortAsc = true;
+    let latestMetrics = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadAllData();
+        setInterval(loadAllData, 120000); 
+    });
+
+    document.getElementById('tab-timeline').addEventListener('shown.bs.tab', function () {
+        if(currentTimelineData) drawGoogleTimeline(currentTimelineData.proj, currentTimelineData.crs, currentTimelineData.history);
+    });
+
+    document.querySelector('button[data-bs-target="#roadmap"]').addEventListener('shown.bs.tab', function () {
+        setTimeout(scrollToTodayRoadmap, 300);
+    });
+
+    document.querySelector('button[data-bs-target="#analytics"]').addEventListener('shown.bs.tab', function () {
+        if(window.latestMetrics) {
+            drawAnalyticsCharts(window.latestMetrics);
+        }
+    });
+
+    function showError(err) { document.getElementById('dashboardTableBody').innerHTML = `<tr><td colspan="5" class="text-center text-danger py-5"><i class="fa-solid fa-triangle-exclamation fa-2x mb-2"></i><br><b>Error Loading Data:</b><br>${err.message}</td></tr>`; }
+
+    function switchTab(tabId) {
+        let tabEl = document.querySelector(`button[data-bs-target="#${tabId}"]`);
+        let tab = new bootstrap.Tab(tabEl); tab.show();
+    }
+
+    function loadAllData() {
+      google.script.run.withSuccessHandler(renderKPIs).getDashboardMetrics();
+      google.script.run.withFailureHandler(showError).withSuccessHandler(renderDashboard).getExecutiveDashboard();
+      google.script.run.withFailureHandler(showError).withSuccessHandler(renderFirefights).getFirefightsData();
+      google.script.run.withFailureHandler(showError).withSuccessHandler(renderHistory).getHistoryData();
+      google.script.run.withSuccessHandler(renderRoadmap).getGlobalRoadmapData();
+    }
+
+    function buildProjListHTML(list) {
+        if(list.length === 0) return '<div class="text-muted small text-center p-2"><i>No active records.</i></div>';
+        return list.map(p => `<div class="kpi-clickable" onclick="viewDetails('${p.id}')"><span class="kpi-item-title text-primary"><i class="fa-solid fa-folder-open me-1"></i> ${p.name}</span><span class="badge bg-light text-dark border mt-1">${p.status}</span></div>`).join('');
+    }
+    
+    function buildCrListHTML(list) {
+        if(list.length === 0) return '<div class="text-muted small text-center p-2"><i>No active records.</i></div>';
+        return list.map(c => `<div class="kpi-clickable" onclick="viewDetails('${c.id}')"><span class="kpi-item-title text-primary"><i class="fa-solid fa-code me-1"></i> ${c.no}</span><span class="kpi-item-desc">${c.desc}</span><span class="badge bg-light text-dark border mt-1">${c.status}</span></div>`).join('');
+    }
+
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toastId = 'toast' + Date.now();
+        const borderColor = type === 'success' ? 'var(--brand-accent)' : (type === 'error' ? '#dc3545' : '#ffc107');
+        const icon = type === 'success' ? 'fa-check-circle text-success' : (type === 'error' ? 'fa-circle-exclamation text-danger' : 'fa-info-circle text-warning');
+        
+        const html = `
+            <div id="${toastId}" class="toast glass-toast mb-2 align-items-center border-0" role="alert" aria-live="assertive" aria-atomic="true" style="border-left-color: ${borderColor} !important;">
+                <div class="d-flex">
+                    <div class="toast-body fw-bold text-dark"><i class="fa-solid ${icon} me-2"></i>${message}</div>
+                    <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>`;
+        container.insertAdjacentHTML('beforeend', html);
+        const toastEl = new bootstrap.Toast(document.getElementById(toastId), { delay: 4000 });
+        toastEl.show();
+        document.getElementById(toastId).addEventListener('hidden.bs.toast', function () { this.remove(); });
+    }
+
+    function filterDashboard() {
+        let searchEl = document.getElementById('dashboardSearch');
+        if (!searchEl) { renderDashboard(currentDashboardData, true); return; }
+        let query = searchEl.value.toLowerCase();
+        if(!query) { renderDashboard(currentDashboardData, true); return; }
+        let filtered = currentDashboardData.filter(p => {
+            let normQuery = query.replace(/(cr|br)[\s-]*/gi, '').replace(/\s+/g, '').trim();
+            let matchProject = ((p.majorCategory || '').toString().toLowerCase().includes(query)) ||
+                               ((p.currentStatus || '').toString().toLowerCase().includes(query)) ||
+                               ((p.nextStageDate || '').toString().toLowerCase().includes(query)) ||
+                               ((p.nextStage || '').toString().toLowerCase().includes(query));
+            let matchCR = false;
+            if (window.latestMetrics && window.latestMetrics.cr && window.latestMetrics.cr.total) {
+                matchCR = window.latestMetrics.cr.total.some(cr => {
+                    if (!(cr.id && p.projectId && cr.id.toString().trim() === p.projectId.toString().trim())) return false;
+                    let normNo = (cr.no || '').toString().toLowerCase().replace(/(cr|br)[\s-]*/gi, '').replace(/\s+/g, '').trim();
+                    let normDesc = (cr.desc || '').toString().toLowerCase();
+                    return normNo.includes(normQuery) || 
+                           normDesc.includes(query) || 
+                           ((cr.dev || '').toString().toLowerCase().includes(query)) ||
+                           ((cr.pm || '').toString().toLowerCase().includes(query)) ||
+                           ((cr.ba || '').toString().toLowerCase().includes(query));
+                });
+            }
+            return matchProject || matchCR;
+        });
+        renderDashboard(filtered, true);
+    }
+
+    function drawAnalyticsCharts(metrics) {
+        if (!google.visualization || !google.visualization.PieChart || !google.visualization.DataTable) return;
+        
+        let statusCounts = {};
+        metrics.proj.total.forEach(p => { statusCounts[p.status] = (statusCounts[p.status] || 0) + 1; });
+        let pieData = [['Status', 'Count']];
+        for(let s in statusCounts) pieData.push([s, statusCounts[s]]);
+        
+        let pChart = new google.visualization.PieChart(document.getElementById('analyticsPieChart'));
+        pChart.draw(google.visualization.arrayToDataTable(pieData), { 
+            pieHole: 0.4, 
+            colors: ['#006caf', '#00a650', '#ffc107', '#17a2b8', '#dc3545', '#6c757d'], 
+            chartArea: {width: '80%', height: '80%'}, 
+            legend: {position: 'labeled'},
+            pieSliceText: 'none'
+        });
+
+        let resData = []; 
+        function addResource(role, valStr, crNo) {
+            if(!valStr) return;
+            let names = valStr.toString().split(',').map(s => s.trim()).filter(s => s);
+            names.forEach(n => {
+                let existing = resData.find(r => r.role === role && r.name === n);
+                if(existing) {
+                    if(!existing.crs.includes(crNo)) existing.crs.push(crNo);
+                } else {
+                    resData.push({role: role, name: n, crs: [crNo]});
+                }
+            });
+        }
+        
+        metrics.cr.ongoing.forEach(cr => {
+            addResource('[PM]', cr.pm, cr.no);
+            addResource('[BA]', cr.ba, cr.no);
+            addResource('[DEV]', cr.dev, cr.no);
+            addResource('[QA]', cr.qa, cr.no);
+        });
+
+        let roleOrder = {'[PM]': 1, '[BA]': 2, '[DEV]': 3, '[QA]': 4};
+        resData.sort((a,b) => {
+            if(roleOrder[a.role] !== roleOrder[b.role]) return roleOrder[a.role] - roleOrder[b.role];
+            return a.name.localeCompare(b.name);
+        });
+
+        let barData = new google.visualization.DataTable();
+        barData.addColumn('string', 'Resource');
+        barData.addColumn('number', 'Active Tasks');
+        barData.addColumn({type: 'string', role: 'style'});
+        barData.addColumn({type: 'string', role: 'tooltip', p: {html: true}});
+
+        let rows = [];
+        let roleColors = {'[PM]': '#6f42c1', '[BA]': '#17a2b8', '[DEV]': '#0d6efd', '[QA]': '#e83e8c'};
+
+        resData.forEach(r => {
+            let label = r.role + ' ' + r.name;
+            let tooltip = `<div style="padding:12px; font-family:Segoe UI, sans-serif; min-width:180px; background:rgba(255,255,255,0.95); border-radius:8px; border-left:5px solid ${roleColors[r.role]}; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+                <strong style="color:#212529; font-size:14px;">${label}</strong><br>
+                <small style="color:#6c757d; font-weight:600;">Active Tasks: ${r.crs.length}</small>
+                <hr style="margin:8px 0; border-top: 1px solid #dee2e6;">
+                <ul style="margin:0; padding-left:18px; font-size:13px; color:${roleColors[r.role]}; font-weight:bold;">
+                   ${r.crs.map(c => `<li style="margin-bottom:3px;">${c}</li>`).join('')}
+                </ul>
+            </div>`;
+            rows.push([label, r.crs.length, roleColors[r.role], tooltip]);
+        });
+        
+        barData.addRows(rows);
+
+        if(rows.length > 0) {
+            let bChart = new google.visualization.BarChart(document.getElementById('analyticsBarChart'));
+            bChart.draw(barData, { 
+                legend: {position: 'none'}, 
+                hAxis: {minValue: 0, title: 'Number of Active CRs', textStyle: {fontSize: 11}}, 
+                vAxis: {textStyle: {fontSize: 11, bold: true}},
+                tooltip: { isHtml: true, trigger: 'focus' }, 
+                chartArea: {width: '50%', height: '80%'} 
+            });
+        } else {
+            document.getElementById('analyticsBarChart').innerHTML = '<div class="text-center text-muted mt-5">No resource data available</div>';
+        }
+    }
+
+    function renderKPIs(metrics) {
+        window.latestMetrics = metrics;
+        if(google && google.visualization && google.visualization.PieChart) { drawAnalyticsCharts(metrics); } 
+        else { setTimeout(() => drawAnalyticsCharts(metrics), 2000); }
+        document.getElementById('kpiTotalProj').innerText = metrics.proj.total.length;
+        document.getElementById('dropTotalProj').innerHTML = buildProjListHTML(metrics.proj.total);
+        document.getElementById('kpiTotalCR').innerText = metrics.cr.total.length;
+        document.getElementById('dropTotalCR').innerHTML = buildCrListHTML(metrics.cr.total);
+
+        document.getElementById('kpiOngoingProj').innerText = metrics.proj.ongoing.length;
+        document.getElementById('dropOngoingProj').innerHTML = buildProjListHTML(metrics.proj.ongoing);
+        document.getElementById('kpiOngoingCR').innerText = metrics.cr.ongoing.length;
+        document.getElementById('dropOngoingCR').innerHTML = buildCrListHTML(metrics.cr.ongoing);
+
+        document.getElementById('kpiHoldProj').innerText = metrics.proj.hold.length;
+        document.getElementById('dropHoldProj').innerHTML = buildProjListHTML(metrics.proj.hold);
+        document.getElementById('kpiHoldCR').innerText = metrics.cr.hold.length;
+        document.getElementById('dropHoldCR').innerHTML = buildCrListHTML(metrics.cr.hold);
+
+        document.getElementById('kpiUatProj').innerText = metrics.proj.uat.length;
+        document.getElementById('dropUatProj').innerHTML = buildProjListHTML(metrics.proj.uat);
+        document.getElementById('kpiUatCR').innerText = metrics.cr.uat.length;
+        document.getElementById('dropUatCR').innerHTML = buildCrListHTML(metrics.cr.uat);
+
+        document.getElementById('kpiLiveProj').innerText = metrics.proj.live.length;
+        document.getElementById('dropLiveProj').innerHTML = buildProjListHTML(metrics.proj.live);
+        document.getElementById('kpiLiveCR').innerText = metrics.cr.live.length;
+        document.getElementById('dropLiveCR').innerHTML = buildCrListHTML(metrics.cr.live);
+
+        document.getElementById('kpiActiveFF').innerText = metrics.ff.active;
+        document.getElementById('kpiResolvedFF').innerText = metrics.ff.resolved;
+    }
+
+    function renderRoadmap(events) {
+       const track = document.getElementById('roadmapTrack');
+       track.innerHTML = '';
+       if(!events || events.length === 0) {
+           track.innerHTML = '<div class="text-center w-100 py-5 text-muted">No timeline data available.</div>';
+           return;
+       }
+
+       let html = '<div class="roadmap-line"></div>';
+       
+       let now = new Date().getTime();
+       let todayInserted = false;
+       let toggle = true; 
+       let currentMonthYear = '';
+       let monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+       events.forEach((ev, index) => {
+           let evDate = new Date(ev.rawDate);
+           let mY = monthNames[evDate.getMonth()] + ' ' + evDate.getFullYear();
+           let shortD = monthNames[evDate.getMonth()] + ' ' + ('0' + evDate.getDate()).slice(-2);
+
+           if (mY !== currentMonthYear) {
+               html += `<div class="rm-month-divider"><span>${mY}</span></div>`;
+               currentMonthYear = mY;
+           }
+
+           if (!todayInserted && ev.rawDate > now) {
+               html += `<div class="rm-today-marker" id="rmToday"><div class="rm-today-pill">TODAY</div><div class="rm-today-line"></div></div>`;
+               todayInserted = true;
+           }
+
+           let posClass = toggle ? 'rm-top' : 'rm-bottom';
+           
+           let stateClass = '';
+           let borderCol = '';
+           
+           if(ev.isFF) {
+               if(ev.type === 'ff-reported') { stateClass = 'rm-ff-rep'; borderCol = '#dc3545'; }
+               if(ev.type === 'ff-resolved') { stateClass = 'rm-ff-res'; borderCol = 'var(--brand-accent)'; }
+           } else {
+               stateClass = ev.type === 'past' ? 'rm-past' : (ev.type === 'delayed' ? 'rm-delayed' : 'rm-future');
+               borderCol = '#adb5bd';
+               if (ev.type === 'future') borderCol = 'var(--brand-accent)';
+               if (ev.type === 'delayed') borderCol = '#dc3545';
+               if (ev.type === 'past' && stageColors[ev.title.replace('✓ Reached ', '')]) borderCol = stageColors[ev.title.replace('✓ Reached ', '')];
+           }
+
+           let actionBtn = '';
+           if(ev.projId) { actionBtn = `<button class="btn btn-sm btn-light border mt-2 w-100 fw-bold text-primary shadow-sm" style="font-size:0.7rem;" onclick="viewDetails('${ev.projId}')">View Details</button>`; }
+           if(ev.ffNo) { actionBtn = `<button class="btn btn-sm btn-light border mt-2 w-100 fw-bold text-danger shadow-sm" style="font-size:0.7rem;" onclick="openFFDetails('${ev.ffNo}')">View Firefight</button>`; }
+
+           html += `
+             <div class="rm-node-wrapper ${stateClass} ${posClass}">
+                <div class="rm-axis-date">${shortD}</div>
+                <div class="rm-node" style="border-color: ${borderCol};"></div>
+                <div class="rm-card" style="border-${toggle?'bottom':'top'}-color: ${borderCol};">
+                   <div class="rm-stem"></div>
+                   <div class="rm-title">${ev.title}</div>
+                   <div class="rm-desc">${ev.desc}</div>
+                   ${actionBtn}
+                </div>
+             </div>
+           `;
+           toggle = !toggle;
+       });
+
+       if (!todayInserted) { html += `<div class="rm-today-marker" id="rmToday"><div class="rm-today-pill">TODAY</div><div class="rm-today-line"></div></div>`; }
+       track.innerHTML = html;
+    }
+
+    function scrollRoadmap(amount) { document.getElementById('roadmapViewport').scrollBy({ left: amount, behavior: 'smooth' }); }
+    function scrollToTodayRoadmap() {
+       const todayEl = document.getElementById('rmToday'); const viewport = document.getElementById('roadmapViewport');
+       if(todayEl && viewport) {
+          const scrollPos = todayEl.offsetLeft - (viewport.clientWidth / 2) + (todayEl.clientWidth / 2);
+          viewport.scrollTo({ left: scrollPos, behavior: 'smooth' });
+       }
+    }
+
+    function getBusinessDays(startDate, endDate) {
+        let count = 0; let curDate = new Date(startDate); curDate.setHours(0,0,0,0); let eDate = new Date(endDate); eDate.setHours(0,0,0,0);
+        if(curDate > eDate) return 0;
+        while (curDate <= eDate) {
+            let dayOfWeek = curDate.getDay();
+            if (dayOfWeek !== 0 && dayOfWeek !== 6) count++;
+            curDate.setDate(curDate.getDate() + 1);
+        }
+        return count;
+    }
+
+    function getStatusBadge(status) { return status === 'On Hold' ? 'status-hold' : 'status-active'; }
+
+    function getDateBadge(dateStr, checkMonth = false) {
+       let result = { badge: '', textClass: 'text-muted', isExpired: false };
+       if(!dateStr || dateStr === 'TBD') return result;
+       let d = new Date(dateStr); let today = new Date();
+       if(isNaN(d.getTime())) return result;
+       today.setHours(0,0,0,0); d.setHours(0,0,0,0);
+       let diffDays = Math.round((d - today) / (1000 * 60 * 60 * 24));
+       
+       if (diffDays < 0) {
+           result.badge = '<span class="date-badge" style="background-color: #dc3545; color: #fff;">Target Expired</span>';
+           result.textClass = 'text-danger fw-bold';
+           result.isExpired = true;
+       } else if (diffDays === 0) {
+           result.badge = '<span class="date-badge" style="background-color: #fd7e14; color: #fff;">Today</span>';
+       } else if (diffDays === 1) {
+           result.badge = '<span class="date-badge date-tomorrow">Tomorrow</span>';
+       } else if (diffDays >= 0 && diffDays <= 7) {
+           result.badge = '<span class="date-badge date-thisweek">This Week</span>';
+       } else if (checkMonth && d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear()) {
+           result.badge = '<span class="date-badge date-thismonth">This Month</span>';
+       }
+       return result;
+    }
+
+    function sortDashboard(col) {
+      if(!currentDashboardData || currentDashboardData.length === 0) return;
+      if(currentSortCol === col) { currentSortAsc = !currentSortAsc; } 
+      else { currentSortCol = col; currentSortAsc = true; }
+      
+      document.querySelectorAll('.sort-icon').forEach(el => { el.className = 'fa-solid fa-sort sort-icon'; });
+      let icon = document.getElementById('sort-icon-' + col);
+      if(icon) icon.className = 'fa-solid ' + (currentSortAsc ? 'fa-sort-up active-asc' : 'fa-sort-down active-desc') + ' sort-icon';
+
+      currentDashboardData.sort((a, b) => {
+        let valA = a[col] || ''; let valB = b[col] || '';
+        if(col === 'nextStageDate' || col === 'plannedLiveDate') {
+          let tA = (valA === 'TBD' || valA === '') ? Infinity : new Date(valA).getTime();
+          let tB = (valB === 'TBD' || valB === '') ? Infinity : new Date(valB).getTime();
+          return currentSortAsc ? (tA - tB) : (tB - tA);
+        }
+        return currentSortAsc ? valA.toString().localeCompare(valB.toString()) : valB.toString().localeCompare(valA.toString());
+      });
+      renderDashboard(currentDashboardData, true);
+    }
+
+    function renderDashboard(data, fromSort = false) {
+      if(!fromSort) {
+          currentDashboardData = data;
+          if(currentSortCol) sortDashboard(currentSortCol);
+      }
+      const tbody = document.getElementById('dashboardTableBody'); tbody.innerHTML = ''; 
+      if(!currentDashboardData || currentDashboardData.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-5"><i class="fa-solid fa-folder-open fa-2x mb-2 text-light"></i><br>No active developments found.</td></tr>'; return; }
+      currentDashboardData.forEach(proj => {
+        globalProjects[proj.projectId] = proj; 
+        let badgeClass = getStatusBadge(proj.currentStatus);
+        let tData = getDateBadge(proj.nextStageDate, false);
+        let pData = getDateBadge(proj.plannedLiveDate, true);
+        
+        let pTextClass = pData.isExpired ? 'text-danger fw-bold' : 'text-success fw-bold';
+        let pIconClass = pData.isExpired ? 'text-danger' : 'text-success opacity-75';
+
+        tbody.innerHTML += `<tr onclick="viewDetails('${proj.projectId}')">
+            <td class="fw-bold text-dark ps-4 py-3">${proj.majorCategory}</td>
+            <td><span class="status-badge ${badgeClass}">${proj.currentStatus}</span></td>
+            <td><i class="fa-regular fa-calendar ${tData.textClass} me-1"></i> <span class="${tData.textClass}">${proj.nextStageDate}</span> ${tData.badge}</td>
+            <td class="text-secondary fw-semibold">${proj.nextStage}</td>
+            <td class="${pTextClass}"><i class="fa-solid fa-flag-checkered ${pIconClass} me-1"></i> <span class="${pTextClass}">${proj.plannedLiveDate}</span> ${pData.badge}</td>
+        </tr>`;
+      });
+    }
+
+    function renderFirefights(data) {
+      const tbody = document.getElementById('firefightTableBody'); tbody.innerHTML = '';
+      if(!data || data.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-5"><i class="fa-solid fa-shield-check fa-2x text-success mb-2"></i><br>No active firefights. System clear.</td></tr>'; return; }
+      data.forEach(ff => {
+        globalFirefights[ff.ffNo] = ff; 
+        tbody.innerHTML += `<tr onclick="openFFDetails('${ff.ffNo}')"><td class="fw-bold text-danger ps-4 py-3">${ff.ffNo}</td><td><span class="badge bg-secondary rounded-pill px-3 py-2 shadow-sm">${ff.category}</span></td><td class="text-dark fw-semibold">${ff.ffName}</td><td class="text-muted small">${ff.description}</td><td><i class="fa-regular fa-calendar text-muted me-1"></i> ${ff.reportedDate}</td></tr>`;
+      });
+    }
+
+    function renderHistory(data) {
+      const projBody = document.getElementById('historyProjectsBody'); const ffBody = document.getElementById('historyFFBody');
+      projBody.innerHTML = ''; ffBody.innerHTML = '';
+      if(!data.projects || data.projects.length === 0) { projBody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4">No Live projects yet.</td></tr>'; } else {
+          data.projects.forEach(p => {
+              globalProjects[p.projectId] = { projectId: p.projectId, majorCategory: p.majorCategory, currentStatus: 'Live', plannedLiveDate: p.liveDate, nextStageDate: 'Completed' };
+              projBody.innerHTML += `<tr onclick="viewDetails('${p.projectId}')"><td class="fw-bold text-success ps-4 py-3">${p.majorCategory}</td><td class="text-secondary">${p.crList}</td><td><i class="fa-regular fa-calendar-check text-success opacity-75 me-1"></i> ${p.liveDate}</td></tr>`;
+          });
+      }
+      if(!data.firefights || data.firefights.length === 0) { ffBody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4">No Resolved firefights yet.</td></tr>'; } else {
+          data.firefights.forEach(f => {
+              globalFirefights[f.ffNo] = { ffNo: f.ffNo, ffName: f.ffName, description: f.description, status: 'Resolved' };
+              ffBody.innerHTML += `<tr onclick="openFFDetails('${f.ffNo}')"><td class="text-danger fw-bold ps-4 py-3">${f.ffNo}</td><td class="fw-bold text-dark">${f.category} - <span class="fw-normal text-secondary">${f.ffName}</span></td><td><i class="fa-regular fa-calendar-check text-success opacity-75 me-1"></i> ${f.liveDate}</td></tr>`;
+          });
+      }
+    }
+
+    function renderStepper(currentPhase) {
+      let stepperHtml = ''; let activeIndex = lifecycleStages.indexOf(currentPhase);
+      if(activeIndex === -1 || currentPhase === 'On Hold') { document.getElementById('onHoldBanner').style.display = 'block'; activeIndex = -1; } else { document.getElementById('onHoldBanner').style.display = 'none'; }
+      for(let i = 0; i < lifecycleStages.length; i++) {
+        let statusClass = '';
+        if(i < activeIndex) statusClass = 'completed'; else if(i === activeIndex) statusClass = 'active';
+        stepperHtml += `<div class="step ${statusClass}"><div class="icon-box"><i class="fa-solid ${icons[i]}"></i></div><span>${lifecycleStages[i]}</span></div>`;
+      }
+      document.getElementById('visualStepper').innerHTML = stepperHtml;
+    }
+
+    function buildCustomTooltip(stageName, startDate, endDate, historyData, isPending = false, targetCr = null) {
+        let days = getBusinessDays(startDate, endDate);
+        let sDateStr = (startDate && !isNaN(startDate.getTime())) ? startDate.toLocaleDateString() : 'TBD';
+        let eDateStr = (endDate && !isNaN(endDate.getTime())) ? endDate.toLocaleDateString() : 'TBD';
+        let isHold = stageName === 'On Hold';
+        let color = isPending ? '#6c757d' : (stageColors[stageName] || '#005fa8');
+        let headerText = targetCr ? `${targetCr}: ${stageName}` : stageName;
+        if (isHold) headerText += ' ⏸️';
+        
+        let html = `<div style="padding:15px; min-width:280px; max-width: 380px; background-color:#ffffff; font-family:'Segoe UI', sans-serif;">
+                      <h6 style="color:${color}; margin:0 0 5px 0; font-weight:bold;">${headerText}</h6>
+                      <div style="font-size:0.85rem; color:#6c757d; margin-bottom:10px;">${sDateStr} - ${eDateStr} <br><b class="text-dark mt-1 d-inline-block">Duration: ${days} Business Days</b></div>`;
+        
+        if (!isPending) {
+            let relevantRemarks = historyData.filter(h => {
+                let hDate = new Date(h.rawDate);
+                let crMatch = targetCr ? h.crList.includes(targetCr) : true;
+                return crMatch && hDate >= startDate && hDate <= new Date(endDate.getTime() + 86400000) && h.remark && h.remark.trim() !== '';
+            });
+
+            if (relevantRemarks.length > 0) {
+                html += `<hr style="margin:10px 0; border-top:1px solid #e9ecef;">
+                         <div class="tooltip-scroll" style="font-size:0.8rem; color:#495057; max-height: 180px; overflow-y: auto; padding-right: 5px;">
+                         <b style="color:#003c71; display:block; margin-bottom:5px;">Remarks Logged:</b>`;
+                relevantRemarks.forEach(r => { 
+                    html += `<div style="margin-bottom:8px; padding-left:10px; border-left:2px solid ${color};"><span style="font-size:0.7rem; color:#adb5bd;">${r.date}</span><br>${r.remark}</div>`; 
+                });
+                html += `</div>`;
+            } else { html += `<hr style="margin:10px 0; border-top:1px solid #e9ecef;"><div style="font-size:0.8rem; color:#adb5bd; font-style:italic;">No remarks logged.</div>`; }
+        }
+        html += `</div>`; return html;
+    }
+
+    function drawGoogleTimeline(proj, crs, history) {
+        let container = document.getElementById('timelineChart');
+        let metricsContainer = document.getElementById('timelineMetrics');
+        let breakdownContainer = document.getElementById('stageBreakdown');
+        
+        if (!container) return;
+        if (!google.visualization || !google.visualization.Timeline) {
+            container.innerHTML = '<div class="text-center text-warning py-4"><i class="fa-solid fa-triangle-exclamation mb-2 fa-2x"></i><br>Charts are still initializing in the background. Please close and reopen this timeline tab.</div>';
+            return;
+        }
+
+        let chart = new google.visualization.Timeline(container);
+        let dataTable = new google.visualization.DataTable();
+        
+        dataTable.addColumn({ type: 'string', id: 'Row Label' });
+        dataTable.addColumn({ type: 'string', id: 'Bar Label' });
+        dataTable.addColumn({ type: 'string', role: 'tooltip', p: { html: true } }); 
+        dataTable.addColumn({ type: 'string', id: 'Style', role: 'style' }); 
+        dataTable.addColumn({ type: 'date', id: 'Start' });
+        dataTable.addColumn({ type: 'date', id: 'End' });
+
+        let rows = []; let phaseDurations = {}; 
+        
+        let allDates = [];
+        crs.forEach(cr => { if(cr.initiatedDate) allDates.push(new Date(cr.initiatedDate)); });
+        history.forEach(h => { if(h.rawDate) allDates.push(new Date(h.rawDate)); });
+        let validDates = allDates.filter(d => !isNaN(d.getTime()));
+        let projectStart = validDates.length > 0 ? new Date(Math.min(...validDates)) : new Date();
+        let projectEnd = new Date(projectStart);
+        let absoluteMaxDate = new Date(projectStart); 
+
+        crs.forEach(cr => {
+            let crNo = (cr.crNo || '').toString().trim();
+            let crHistory = history.filter(h => h.crList.includes(crNo)).reverse();
+            let phaseStart = new Date(cr.initiatedDate);
+            if(isNaN(phaseStart.getTime())) phaseStart = projectStart || new Date();
+            if(crHistory.length > 0 && new Date(crHistory[0].rawDate) < phaseStart) {
+                phaseStart = new Date(crHistory[0].rawDate);
+            }
+            
+            let currentPhase = 'Not Started Yet';
+
+            crHistory.forEach(h => {
+                if(h.phase && h.phase !== currentPhase) {
+                    let phaseEnd = new Date(h.rawDate);
+                    if(phaseEnd > phaseStart) {
+                        let tooltipHtml = buildCustomTooltip(currentPhase, phaseStart, phaseEnd, crHistory, false, crNo);
+                        rows.push([crNo, currentPhase, tooltipHtml, stageColors[currentPhase] || '#6c757d', phaseStart, phaseEnd]);
+                        let days = getBusinessDays(phaseStart, phaseEnd);
+                        if (!phaseDurations[currentPhase]) phaseDurations[currentPhase] = [];
+                        phaseDurations[currentPhase].push(days);
+                    }
+                    currentPhase = h.phase; phaseStart = phaseEnd;
+                }
+            });
+
+            let finalEnd = new Date(); 
+            if (proj.currentStatus === 'Live' || cr.phase === 'Live') {
+                let liveLog = crHistory.find(h => h.phase === 'Live');
+                if(liveLog) finalEnd = new Date(liveLog.rawDate);
+            }
+            if(finalEnd > projectEnd) projectEnd = new Date(finalEnd);
+            if(finalEnd > absoluteMaxDate) absoluteMaxDate = new Date(finalEnd);
+            
+            if(finalEnd > phaseStart) {
+                let tooltipHtml = buildCustomTooltip(currentPhase, phaseStart, finalEnd, crHistory, false, crNo);
+                rows.push([crNo, currentPhase, tooltipHtml, stageColors[currentPhase] || '#6c757d', phaseStart, finalEnd]);
+                let days = getBusinessDays(phaseStart, finalEnd);
+                if (!phaseDurations[currentPhase]) phaseDurations[currentPhase] = [];
+                phaseDurations[currentPhase].push(days);
+            }
+
+            if (proj.nextStageDate && proj.nextStageDate !== 'TBD') {
+                let targetD = new Date(proj.nextStageDate);
+                if(!isNaN(targetD.getTime())) {
+                    let tEnd = new Date(targetD); tEnd.setDate(tEnd.getDate() + 2); 
+                    let html = buildCustomTooltip('🎯 Target Completion', targetD, targetD, [], true);
+                    rows.push([crNo, '🎯 Target', html, '#ffc107', targetD, tEnd]);
+                    if(tEnd > absoluteMaxDate) absoluteMaxDate = new Date(tEnd);
+                }
+            }
+            
+            if (proj.plannedLiveDate && proj.plannedLiveDate !== 'TBD') {
+                let planD = new Date(proj.plannedLiveDate);
+                if(!isNaN(planD.getTime())) {
+                    let pEnd = new Date(planD); pEnd.setDate(pEnd.getDate() + 2); 
+                    let html = buildCustomTooltip('🏁 Planned Go-Live', planD, planD, [], true);
+                    
+                    if (planD > projectEnd && proj.currentStatus !== 'Live') {
+                        let pendingHtml = buildCustomTooltip('Pending Runway', projectEnd, planD, [], true);
+                        rows.push([crNo, 'Pending', pendingHtml, '#e9ecef', projectEnd, planD]);
+                    }
+                    rows.push([crNo, '🏁 Go-Live', html, '#00a650', planD, pEnd]);
+                    if(pEnd > absoluteMaxDate) absoluteMaxDate = new Date(pEnd);
+                }
+            }
+        });
+
+        let totalDays = getBusinessDays(projectStart, projectEnd);
+        metricsContainer.innerHTML = `
+            <div class="col-md-4 mb-2"><div class="p-3 bg-light border rounded shadow-sm h-100 border-primary" style="border-left-width: 4px !important;"><small class="text-muted d-block fw-bold mb-1 text-uppercase"><i class="fa-solid fa-stopwatch me-1"></i> Total Business Days</small><span class="h4 text-primary fw-bold mb-0">${totalDays} Days</span></div></div>
+            <div class="col-md-4 mb-2"><div class="p-3 bg-light border rounded shadow-sm h-100 border-warning" style="border-left-width: 4px !important;"><small class="text-muted d-block fw-bold mb-1 text-uppercase"><i class="fa-solid fa-bullseye me-1"></i> Target Completion</small><span class="h5 text-dark fw-bold mb-0">${proj.nextStageDate || 'TBD'}</span></div></div>
+            <div class="col-md-4 mb-2"><div class="p-3 bg-light border rounded shadow-sm h-100 border-success" style="border-left-width: 4px !important;"><small class="text-muted d-block fw-bold mb-1 text-uppercase"><i class="fa-solid fa-flag-checkered me-1"></i> Planned Go-Live</small><span class="h5 text-dark fw-bold mb-0">${proj.plannedLiveDate || 'TBD'}</span></div></div>
+        `;
+
+        let breakdownHTML = '<h6 class="text-dark small fw-bold mb-3 mt-1"><i class="fa-solid fa-chart-pie text-secondary me-1"></i> Max Business Days per Stage</h6><div>';
+        for (let [phase, durationsArray] of Object.entries(phaseDurations)) {
+            let maxDays = Math.max(...durationsArray); 
+            let c = stageColors[phase] || '#6c757d';
+            breakdownHTML += `<span class="badge border shadow-sm me-2 mb-2 py-2 px-3 text-dark" style="border-left: 5px solid ${c} !important; background-color: #f8f9fa; font-size: 0.8rem;">${phase}: <b class="ms-1" style="font-size: 0.85rem;">${maxDays} Days</b></span>`;
+        }
+        breakdownContainer.innerHTML = breakdownHTML + '</div>';
+
+        if(rows.length === 0) { container.innerHTML = "<div class='text-center text-muted p-5'>Not enough timeline data to render chart.</div>"; return; }
+        dataTable.addRows(rows);
+        
+        let hasMilestones = (proj.plannedLiveDate && proj.plannedLiveDate !== 'TBD') || (proj.nextStageDate && proj.nextStageDate !== 'TBD'); let uniqueRows = crs.length + (hasMilestones ? 1 : 0);
+        container.style.height = (uniqueRows * 60 + 80) + 'px';
+
+        let chartBufferDate = new Date(absoluteMaxDate);
+        chartBufferDate.setDate(chartBufferDate.getDate() + 7);
+
+        var options = { 
+            timeline: { showRowLabels: true, barLabelStyle: { fontSize: 12, fontName: 'Segoe UI', bold: true } }, 
+            avoidOverlappingGridLines: false, 
+            tooltip: { isHtml: true },
+            hAxis: { maxValue: chartBufferDate }
+        };
+        chart.draw(dataTable, options);
+    }
+
+    function viewDetails(projectId) {
+      let proj = globalProjects[projectId]; if(!proj) return;
+
+      document.getElementById('detailModalTitle').innerHTML = `<i class="fa-solid fa-folder-tree me-2"></i> ${proj.majorCategory} Details`;
+      document.getElementById('detailCRBody').innerHTML = '<tr><td colspan="3" class="text-center py-4"><div class="spinner-border spinner-border-sm text-primary"></div> Fetching DB...</td></tr>';
+      document.getElementById('detailHistoryBody').innerHTML = '<div class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm text-success"></div> Fetching History...</div>';
+      document.getElementById('timelineChart').innerHTML = '<div class="text-center text-muted py-5"><div class="spinner-border text-primary mb-2"></div><br>Calculating Timeline...</div>';
+      
+      let tabTrigger = new bootstrap.Tab(document.getElementById('tab-overview')); tabTrigger.show();
+
+      let btnUpdate = document.getElementById('btnUpdateProject');
+      btnUpdate.setAttribute('onclick', `openUpdateModal('${projectId}')`);
+      if (proj.currentStatus === 'Live') { btnUpdate.style.display = 'none'; } else { btnUpdate.style.display = 'block'; }
+
+      renderStepper(proj.currentStatus);
+      
+      let detailsModal = bootstrap.Modal.getInstance(document.getElementById('projectDetailsModal'));
+      if(!detailsModal) { detailsModal = new bootstrap.Modal(document.getElementById('projectDetailsModal')); }
+      detailsModal.show();
+
+      google.script.run.withSuccessHandler(details => {
+        currentTimelineData = { proj: proj, crs: details.crs, history: details.history };
+
+        let crHTML = ''; let crArray = []; let devSet = new Set(), baSet = new Set(), qaSet = new Set(), pmSet = new Set();
+        let checklistHTML = '';
+        details.crs.forEach(cr => {
+          crArray.push(cr.crNo);
+          crHTML += `<tr><td class="fw-bold text-primary">${cr.crNo}</td><td>${cr.description}</td><td><span class="badge bg-secondary rounded-pill">${cr.phase}</span></td></tr>`;
+          checklistHTML += `<div class="form-check mb-1"><input class="form-check-input update-cr-checkbox" type="checkbox" value="${cr.crNo}" id="chk_${cr.crNo}" onchange="updateCRListInput(); markTabChanged('tab-remarks');"><label class="form-check-label small" for="chk_${cr.crNo}"><b>${cr.crNo}</b> - ${cr.phase}</label></div>`;
+          if(cr.developer) devSet.add(cr.developer); if(cr.ba) baSet.add(cr.ba); if(cr.qa) qaSet.add(cr.qa); if(cr.pm) pmSet.add(cr.pm);
+        });
+        document.getElementById('detailCRBody').innerHTML = crHTML || '<tr><td colspan="3" class="text-center text-muted">No CRs linked.</td></tr>';
+        document.getElementById('crChecklist').innerHTML = checklistHTML;
+        document.getElementById('crList').value = ''; 
+
+        let devStr = Array.from(devSet).join(', ') || 'Not Assigned'; let baStr = Array.from(baSet).join(', ') || 'Not Assigned'; let qaStr = Array.from(qaSet).join(', ') || 'Not Assigned'; let pmStr = Array.from(pmSet).join(', ') || 'Not Assigned';
+        document.getElementById('resourceSummary').innerHTML = `<div class="row text-center small text-dark"><div class="col-3 border-end"><strong><i class="fa-solid fa-user-tie text-primary me-1"></i> PM</strong> <br><span class="text-muted mt-1 d-inline-block">${pmStr}</span></div><div class="col-3 border-end"><strong><i class="fa-solid fa-code text-primary me-1"></i> Developer</strong> <br><span class="text-muted mt-1 d-inline-block">${devStr}</span></div><div class="col-3 border-end"><strong><i class="fa-solid fa-briefcase text-primary me-1"></i> BA</strong> <br><span class="text-muted mt-1 d-inline-block">${baStr}</span></div><div class="col-3"><strong><i class="fa-solid fa-vial text-primary me-1"></i> QA</strong> <br><span class="text-muted mt-1 d-inline-block">${qaStr}</span></div></div>`;
+
+        document.getElementById('updateDev').value = Array.from(devSet)[0] || ''; document.getElementById('updateBa').value = Array.from(baSet)[0] || ''; document.getElementById('updateQa').value = Array.from(qaSet)[0] || ''; document.getElementById('updatePm').value = Array.from(pmSet)[0] || '';
+
+        let histHTML = '';
+        details.history.forEach(h => {
+          let phaseBadge = h.phase ? `<span class="badge bg-light border border-primary text-primary shadow-sm rounded-pill px-3 py-2" style="font-size: 0.7rem;"><i class="fa-solid fa-circle-notch fa-xs me-1"></i> Stage: ${h.phase}</span>` : '';
+          histHTML += `<div class="remark-log"><div class="d-flex w-100 justify-content-between align-items-center mb-2"><h6 class="mb-0 text-success fw-bold"><i class="fa-regular fa-calendar-check me-1"></i> ${h.date} | <span class="text-secondary fw-normal ms-1">${h.crList}</span></h6>${phaseBadge}</div><p class="mb-2 text-dark" style="font-size: 0.95rem;">${h.remark}</p><div class="text-end"><small class="text-muted fst-italic border-top pt-1 d-inline-block px-2">- Logged by: ${h.user}</small></div></div>`;
+        });
+        document.getElementById('detailHistoryBody').innerHTML = histHTML || '<div class="text-center text-muted py-4"><i class="fa-solid fa-folder-open fa-2x mb-2 text-light"></i><br>No updates logged yet.</div>';
+        
+        if (document.getElementById('tab-timeline').classList.contains('active')) { drawGoogleTimeline(currentTimelineData.proj, currentTimelineData.crs, currentTimelineData.history); }
+      }).getProjectDetails(projectId);
+    }
+
+    function openUpdateModal(projectId) { 
+      bootstrap.Modal.getInstance(document.getElementById('projectDetailsModal')).hide(); 
+      document.getElementById('updateProjectId').value = projectId || ''; 
+      document.getElementById('progressRemark').value = '';
+      resetUpdateTabs();
+      let proj = globalProjects[projectId];
+      if(proj) { document.getElementById('updatePlannedLiveDate').value = proj.plannedLiveDate; document.getElementById('newPhase').value = proj.currentStatus; }
+      calculateNextStage(); new bootstrap.Modal(document.getElementById('progressModal')).show(); 
+    }
+
+    function updateCRListInput() {
+      let selected = []; document.querySelectorAll('.update-cr-checkbox:checked').forEach(el => selected.push(el.value));
+      document.getElementById('crList').value = selected.join(', ');
+    }
+
+    function calculateNextStage() {
+      let currentVal = document.getElementById('newPhase').value;
+      if(currentVal === 'On Hold') { document.getElementById('nextStep').value = 'Pending Resumption'; return; }
+      let idx = lifecycleStages.indexOf(currentVal); let nextStageName = 'Completed / Live';
+      if(idx !== -1 && idx < lifecycleStages.length - 1) { nextStageName = lifecycleStages[idx + 1]; }
+      document.getElementById('nextStep').value = nextStageName;
+    }
+    
+    function openFFDetails(ffNo) {
+      let ff = globalFirefights[ffNo]; if(!ff) return;
+      document.getElementById('viewFfName').innerText = ff.ffNo + ' - ' + ff.ffName; document.getElementById('viewFfDesc').innerText = ff.description;
+      if(ff.status === 'Resolved') { document.getElementById('ffResolutionBlock').style.display = 'none'; document.getElementById('ffFooter').style.display = 'none'; } else { document.getElementById('ffResolutionBlock').style.display = 'block'; document.getElementById('ffFooter').style.display = 'block'; document.getElementById('resolveFFNo').value = ff.ffNo; }
+      
+      let detailsModal = bootstrap.Modal.getInstance(document.getElementById('ffDetailsModal'));
+      if(!detailsModal) { detailsModal = new bootstrap.Modal(document.getElementById('ffDetailsModal')); }
+      detailsModal.show();
+    }
+
+    function submitProgress() {
+      let btn = document.getElementById('saveProgressBtn'); let originalHtml = btn.innerHTML; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...'; btn.disabled = true;
+      let pid = document.getElementById('updateProjectId').value;
+      let crsToUpdate = document.getElementById('crList').value;
+      if (!crsToUpdate && document.getElementById('progressRemark').value.trim() !== '') { showToast("Please select at least one CR/BR to apply the remarks to.", "error"); btn.innerHTML = originalHtml; btn.disabled = false; return; }
+      
+      const data = { projectId: pid, crBrList: crsToUpdate, newPhase: document.getElementById('newPhase').value, targetDate: document.getElementById('targetDate').value, plannedLiveDate: document.getElementById('updatePlannedLiveDate').value, remark: document.getElementById('progressRemark').value, nextStep: document.getElementById('nextStep').value, dev: document.getElementById('updateDev').value, ba: document.getElementById('updateBa').value, qa: document.getElementById('updateQa').value, pm: document.getElementById('updatePm').value };
+      google.script.run.withSuccessHandler(res => { 
+          if(res && res.message) showToast(res.message, res.success ? 'success' : 'error');
+          bootstrap.Modal.getInstance(document.getElementById('progressModal')).hide(); 
+          document.getElementById('detailCRBody').innerHTML = '<tr><td colspan="3" class="text-center py-4"><div class="spinner-border spinner-border-sm text-primary"></div> Syncing Network...</td></tr>';
+          setTimeout(() => { loadAllData(); viewDetails(pid); btn.innerHTML = originalHtml; btn.disabled = false; }, 1500); 
+      }).logProgressUpdate(data);
+    }
+
+    function submitNewProject() {
+      let btn = document.getElementById('saveNewProjectBtn'); let originalHtml = btn.innerHTML; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Adding...'; btn.disabled = true;
+      const data = { majorCategory: document.getElementById('newCatName').value, crNo: document.getElementById('newCrNo').value, description: document.getElementById('newDesc').value, targetDate: document.getElementById('newTargetDate').value, plannedLiveDate: document.getElementById('newPlannedLiveDate').value, developer: document.getElementById('newDev').value, ba: document.getElementById('newBa').value, qa: document.getElementById('newQa').value, pm: document.getElementById('newPm').value };
+      google.script.run.withSuccessHandler(res => { if(res && res.message) showToast(res.message, res.success ? 'success' : 'error'); btn.innerHTML = originalHtml; btn.disabled = false; bootstrap.Modal.getInstance(document.getElementById('newProjectModal')).hide(); loadAllData(); }).addNewProject(data);
+    }
+
+    function submitFirefight() {
+      let btn = document.getElementById('saveFfBtn'); let originalHtml = btn.innerHTML; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Logging...'; btn.disabled = true;
+      const data = { ffNo: document.getElementById('ffNo').value, category: document.getElementById('ffCat').value, ffName: document.getElementById('ffName').value, description: document.getElementById('ffDesc').value, reportedDate: document.getElementById('ffDate').value };
+      google.script.run.withSuccessHandler(res => { if(res && res.message) showToast(res.message, res.success ? 'success' : 'error'); btn.innerHTML = originalHtml; btn.disabled = false; bootstrap.Modal.getInstance(document.getElementById('firefightModal')).hide(); loadAllData(); }).logFirefight(data);
+    }
+
+    function submitResolveFF() {
+      let btn = document.getElementById('resolveFfBtn'); let originalHtml = btn.innerHTML; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Resolving...'; btn.disabled = true;
+      const data = { ffNo: document.getElementById('resolveFFNo').value, liveDate: document.getElementById('resolveDate').value };
+      google.script.run.withSuccessHandler(res => { if(res && res.message) showToast(res.message, res.success ? 'success' : 'error'); btn.innerHTML = originalHtml; btn.disabled = false; bootstrap.Modal.getInstance(document.getElementById('ffDetailsModal')).hide(); loadAllData(); }).resolveFirefight(data);
+    }
+
+    function submitFFRemark() {
+      let btn = document.getElementById('ffAddCommentBtn'); let originalHtml = btn.innerHTML; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>...'; btn.disabled = true;
+      const data = { ffNo: document.getElementById('resolveFFNo').value, remark: document.getElementById('ffRemark').value };
+      google.script.run.withSuccessHandler(res => { if(res && res.message) showToast(res.message, res.success ? 'success' : 'error'); btn.innerHTML = originalHtml; btn.disabled = false; document.getElementById('ffRemark').value = ''; loadAllData(); }).logFirefightRemark(data);
+    }
+  </script>
+</body>
+</html>
